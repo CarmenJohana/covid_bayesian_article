@@ -1,0 +1,4 @@
+# Datasets y archivos grandes
+scripts/dataset.csv
+scripts/salida/dataset_limpio.csv
+scripts/salida/dataset_limpio.rds
