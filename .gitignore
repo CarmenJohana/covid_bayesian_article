@@ -2,3 +2,8 @@
 scripts/dataset.csv
 scripts/salida/dataset_limpio.csv
 scripts/salida/dataset_limpio.rds
+
+# Ejecutable compilado de Stan
+scripts/modelo_regresion_hamiltonian
+datasets/
+scripts/datos_modelo.rds
