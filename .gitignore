@@ -7,3 +7,13 @@ scripts/salida/dataset_limpio.rds
 scripts/modelo_regresion_hamiltonian
 datasets/
 scripts/datos_modelo.rds
+
+# Ejecutable compilado del modelo pre/pos
+scripts/pre-post/modelo_pre_post
+
+# Sesiones de R
+.RData
+.Rhistory
+
+# Ejecutable compilado del modelo con interacción
+scripts/interaccion/modelo_interaccion

@@ -1,0 +1,103 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\figurename}{Figura}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[margin=2cm]{geometry}
+\pagestyle{empty}
+\begin{document}
+\begin{table}[!htb]
+\centering
+\caption{Coeficientes de departamento ($\gamma$) ordenados de mayor a menor; referencia: Bogotá.}
+\small
+\begin{tabular}{@{}r l r c l@{}}
+\toprule
+\textbf{\#} & \textbf{Departamento} & \textbf{Media} & \textbf{IC 95\,\%} & \textbf{$e^{\gamma}$ [IC 95\,\%]} \\
+\midrule
+1 & Norte de Santander & $0.912$ & $[0.876,\ 0.949]$ & 2.49 $[2.40,\ 2.58]$ \\
+2 & Caquetá & $0.832$ & $[0.753,\ 0.907]$ & 2.30 $[2.12,\ 2.48]$ \\
+3 & Arauca & $0.827$ & $[0.723,\ 0.927]$ & 2.29 $[2.06,\ 2.53]$ \\
+4 & Putumayo & $0.816$ & $[0.731,\ 0.901]$ & 2.26 $[2.08,\ 2.46]$ \\
+5 & Casanare & $0.757$ & $[0.685,\ 0.828]$ & 2.13 $[1.98,\ 2.29]$ \\
+6 & Amazonas & $0.737$ & $[0.590,\ 0.877]$ & 2.09 $[1.80,\ 2.40]$ \\
+7 & Huila & $0.664$ & $[0.623,\ 0.706]$ & 1.94 $[1.86,\ 2.02]$ \\
+8 & Magdalena & $0.639$ & $[0.598,\ 0.679]$ & 1.89 $[1.82,\ 1.97]$ \\
+9 & La Guajira & $0.578$ & $[0.515,\ 0.637]$ & 1.78 $[1.67,\ 1.89]$ \\
+10 & Meta & $0.517$ & $[0.472,\ 0.564]$ & 1.68 $[1.60,\ 1.76]$ \\
+11 & Nariño & $0.514$ & $[0.472,\ 0.557]$ & 1.67 $[1.60,\ 1.74]$ \\
+12 & Córdoba & $0.507$ & $[0.469,\ 0.546]$ & 1.66 $[1.60,\ 1.73]$ \\
+13 & Vichada & $0.485$ & $[0.189,\ 0.757]$ & 1.62 $[1.21,\ 2.13]$ \\
+14 & Cesar & $0.461$ & $[0.414,\ 0.507]$ & 1.59 $[1.51,\ 1.66]$ \\
+15 & Tolima & $0.450$ & $[0.413,\ 0.490]$ & 1.57 $[1.51,\ 1.63]$ \\
+16 & Santander & $0.440$ & $[0.411,\ 0.468]$ & 1.55 $[1.51,\ 1.60]$ \\
+17 & Cundinamarca & $0.407$ & $[0.377,\ 0.437]$ & 1.50 $[1.46,\ 1.55]$ \\
+18 & Valle & $0.341$ & $[0.319,\ 0.364]$ & 1.41 $[1.38,\ 1.44]$ \\
+19 & Atlántico & $0.307$ & $[0.281,\ 0.332]$ & 1.36 $[1.32,\ 1.39]$ \\
+20 & Chocó & $0.291$ & $[0.178,\ 0.406]$ & 1.34 $[1.19,\ 1.50]$ \\
+21 & Guaviare & $0.278$ & $[0.051,\ 0.495]$ & 1.32 $[1.05,\ 1.64]$ \\
+22 & Guainía & $0.262$ & $[-0.090,\ 0.597]$ & 1.30 $[0.91,\ 1.82]$ \\
+23 & Sucre & $0.245$ & $[0.188,\ 0.302]$ & 1.28 $[1.21,\ 1.35]$ \\
+24 & Quindío & $0.235$ & $[0.183,\ 0.287]$ & 1.27 $[1.20,\ 1.33]$ \\
+25 & Boyacá & $0.222$ & $[0.178,\ 0.264]$ & 1.25 $[1.20,\ 1.30]$ \\
+26 & Antioquia & $0.193$ & $[0.172,\ 0.214]$ & 1.21 $[1.19,\ 1.24]$ \\
+27 & Risaralda & $0.192$ & $[0.147,\ 0.238]$ & 1.21 $[1.16,\ 1.27]$ \\
+28 & Cauca & $0.191$ & $[0.134,\ 0.247]$ & 1.21 $[1.14,\ 1.28]$ \\
+29 & Caldas & $0.027$ & $[-0.022,\ 0.075]$ & 1.03 $[0.98,\ 1.08]$ \\
+30 & San Andrés & $-0.014$ & $[-0.200,\ 0.166]$ & 0.99 $[0.82,\ 1.18]$ \\
+31 & Bolívar & $-0.060$ & $[-0.101,\ -0.018]$ & 0.94 $[0.90,\ 0.98]$ \\
+32 & Vaupés & $-0.395$ & $[-0.878,\ 0.050]$ & 0.67 $[0.42,\ 1.05]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[!htb]
+\centering
+\caption{Promedio de las razones de odds $e^{\gamma}$ de los departamentos (media e IC 95\,\% del posterior).
+Aritmético: media de los $e^{\gamma}$; geométrico: $e^{\bar{\gamma}}$. Bogotá entra con $e^{\gamma} = 1$.
+Sin ponderar, cada departamento pesa lo mismo (departamento típico); ponderado, cada uno pesa según su
+número de casos confirmados (caso típico; Bogotá aporta el 29.6\,\% de los casos).}
+\small
+\begin{tabular}{@{}l r c@{}}
+\toprule
+\textbf{Promedio} & \textbf{Media} & \textbf{IC 95\,\%} \\
+\midrule
+Aritmético, sin Bogotá (32) & 1.559 & $[1.521,\ 1.598]$ \\
+Aritmético, con Bogotá (33) & 1.542 & $[1.506,\ 1.580]$ \\
+Geométrico, sin Bogotá (32) & 1.495 & $[1.452,\ 1.537]$ \\
+Geométrico, con Bogotá (33) & 1.477 & $[1.435,\ 1.518]$ \\
+\midrule
+Aritmético ponderado, sin Bogotá (32) & 1.438 & $[1.416,\ 1.459]$ \\
+Aritmético ponderado, con Bogotá (33) & 1.308 & $[1.293,\ 1.323]$ \\
+Geométrico ponderado, sin Bogotá (32) & 1.408 & $[1.387,\ 1.428]$ \\
+Geométrico ponderado, con Bogotá (33) & 1.272 & $[1.259,\ 1.285]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\clearpage
+\begin{figure}[!htb]
+\centering
+\includegraphics[height=0.85\textheight]{departamentos_odds.pdf}
+\caption{Razón de odds de morir de cada departamento respecto a Bogotá ($e^{\gamma}$; punto: media,
+línea: IC 95\,\% del posterior), de mayor a menor. Azul: IC 95\,\% por encima de 1 (más riesgo que Bogotá);
+rojo: por debajo de 1; gris: el IC incluye el 1. Línea punteada azul: promedio aritmético de los 32
+departamentos (1.56). A la derecha, la media de $e^{\gamma}$.}
+\end{figure}
+\clearpage
+\begin{figure}[!htb]
+\centering
+\includegraphics[height=0.85\textheight]{departamentos_odds_ponderado.pdf}
+\caption{Igual que la figura anterior, pero la línea punteada azul es el promedio aritmético de los 32
+departamentos ponderado por su número de casos confirmados (1.44; sin ponderar: 1.56). A la izquierda, el número de casos confirmados de cada departamento.}
+\end{figure}
+\clearpage
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{departamentos_dispersion.pdf}
+\caption{Número de casos confirmados frente a la razón de odds de morir respecto a Bogotá ($e^{\gamma}$; punto:
+media, línea: IC 95\,\% del posterior), ambos en escala logarítmica. Colores como en la Figura 1. Líneas punteadas azules:
+promedio sin ponderar (1.56) y ponderado por casos (1.44). $\rho$: correlación de Spearman entre casos y $e^{\gamma}$
+en los 32 departamentos (sin Bogotá), con IC 95\,\% del posterior.}
+\end{figure}
+\end{document}

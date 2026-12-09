@@ -1,0 +1,551 @@
+% =====================================================================
+%  Two-column article template
+%  Compiler: pdfLaTeX  (Overleaf: Menu -> Compiler -> pdfLaTeX)
+%  Bibliography: BibTeX, file references_IA.bib
+% =====================================================================
+%  VERSIÓN CORREGIDA (corregido_IA.tex). Cambios respecto al boceto:
+%   (1) Errores de compilación / referencias rotas:
+%       - babel en español (con es-tabla: "Tabla" y no "Cuadro"; es-noquoting para que
+%         < y > no se activen y no rompan las columnas >{...} de tabularx; es-nodecimaldot
+%         para que el punto decimal en modo matemático no cambie).
+%       - cleveref en español, con "tabla"/"Tabla" en vez de "cuadro".
+%       - b₁ (carácter Unicode) -> \beta_1; rangos de intervalos fuera del modo matemático.
+%       - "logiśtica" -> "logística".
+%       - Referencias manuales [1], [2], ... -> \cite{...} con references_IA.bib.
+%       - Quitadas las referencias a etiquetas inexistentes (sec:background, fig:single,
+%         fig:wide, tab:results) y la cita de plantilla goossens1994.
+%       - Resultados: añadidas las figuras y tablas que se mencionan (curva ROC, matrices
+%         de confusión, coeficientes), con sus \label.
+%   (2) Coherencia con el modelo que se ajustó:
+%       - Ecuación del modelo con los 45 parámetros (beta, gamma, delta, phi) y referencias.
+%       - Priors reales (débilmente informativos), no N(0, 100).
+%       - Selección de modelos: 6 variables -> 2^6 = 64 modelos, criterio lpd.
+%       - Número de casos, filtrado, definición de Y y partición entrenamiento/prueba.
+%       - Tabla con las variables del modelo.
+%       - Descripción del cómputo (Stan, NUTS, cadenas, diagnósticos).
+%       - Objetivo sin corchetes; notación beta unificada.
+%   Lo que falta confirmar está marcado con \todo{...} (en rojo al compilar).
+% =====================================================================
+\documentclass[10pt,twocolumn,letterpaper]{article}
+% For A4 paper, change letterpaper -> a4paper
+
+% ---------------------------------------------------------------------
+%  Packages
+% ---------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish, es-tabla, es-noquoting, es-nodecimaldot]{babel}
+\usepackage{microtype}
+
+\usepackage[margin=0.75in, columnsep=0.25in]{geometry}
+
+% Mathematics
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+
+% Figures and tables
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}   % ajusta si en Overleaf los PNG están en otra carpeta
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{font=small, labelfont=bf}
+
+% Lists, colors, algorithms
+\usepackage{enumitem}
+\usepackage[dvipsnames,table]{xcolor}   % 'table' permite \rowcolor
+\usepackage{array, tabularx}
+
+% Authors and affiliations
+\usepackage{authblk}
+
+% Hyperlinks (load near the end); xurl permite partir URL largas en la bibliografía
+\usepackage{xurl}
+\usepackage[colorlinks=true, linkcolor=MidnightBlue,
+            citecolor=ForestGreen, urlcolor=MidnightBlue]{hyperref}
+\usepackage[spanish, capitalise, noabbrev]{cleveref}
+\crefname{table}{tabla}{tablas}
+\Crefname{table}{Tabla}{Tablas}
+
+% ---------------------------------------------------------------------
+%  Theorem environments
+% ---------------------------------------------------------------------
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ---------------------------------------------------------------------
+%  Custom commands
+% ---------------------------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\DeclareMathOperator{\logit}{logit}
+
+% Tabla de etapas de vacunación
+\definecolor{verde}{RGB}{110,170,30}
+% Colores de los histogramas (iguales a las barras de la figura)
+\definecolor{histazul}{RGB}{76,114,176}
+\definecolor{histrojo}{RGB}{214,39,40}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\encab}[1]{\leavevmode\textcolor{white}{\textbf{#1}}}
+% Viñetas dentro de celdas (sin itemize, para evitar solapamientos)
+\newcommand{\lista}[1]{{%
+  \def\item{\par\noindent\hangindent=1em\hangafter=1%
+            \makebox[1em][l]{\textbullet}}%
+  #1\unskip\strut}}
+
+% ---------------------------------------------------------------------
+%  Title and authors
+% ---------------------------------------------------------------------
+\title{\textbf{Análisis bayesiano sobre casos de Covid en Colombia
+usando regresión logística}}
+
+\author[1]{Carmen Johana Calderón Chona\thanks{Corresponding author: \texttt{first.author@university.edu}}}
+\author[2]{Joan Sebastián Salazar Montoya}
+\author[1,2]{Third Author}
+
+\affil[1]{Universidad Nacional de Colombia, Medellín, Colombia}
+\affil[1]{Universidad Nacional de Colombia, Medellín, Colombia}
+
+\date{\today}
+
+% =====================================================================
+\begin{document}
+
+% Title, authors and abstract span both columns
+\twocolumn[
+  \begin{@twocolumnfalse}
+    \maketitle
+    \begin{abstract}
+      \noindent
+      State the problem in one or two sentences. Explain why it matters
+      and what was missing before this work. Summarize your approach or
+      main method. Report the key results, with numbers if possible.
+      Close with the main conclusion or implication.
+      (Typically 150--250 words.)
+
+
+    \end{abstract}
+    \vspace{0.5em}
+    \noindent\textbf{Keywords:} keyword one; keyword two; keyword three; keyword four
+    \vspace{1.5em}
+  \end{@twocolumnfalse}
+]
+
+% =====================================================================
+\section{Introducción}
+\label{sec:introduction}
+
+% Paragraph 1: Context. What is the general area and why is it important?
+
+El 30 de enero 2020, la organización mundial de la salud (OMS) declara el brote de una nueva cepa de coronavirus (2019 - nCov) como una emergencia de salud pública importancia internacional~\cite{ops2020emergencia, oms2020cronologia}. El primer caso confirmado de Covid-19 en Colombia llegó el 6 de marzo , a través de una mujer infectada, de 19 años, procedente de Italia~\cite{semana2020primercaso}. Según los datos oficiales~\cite{ins2024casos}, desde que empezó la pandemia han habido alrededor de 6.39 millones de casos registrados de Covid-19 en Colombia. En la \cref{fig:hist_edad_casos_1} (\textcolor{histazul}{azules}) se encuentran los casos por edad y en la \cref{fig:hist_edad_muertes_1} (\textcolor{histrojo}{rojas}) las muertes por edad, ambos en intervalos de 5 años.
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}{\columnwidth}
+    \centering
+    \includegraphics[width=0.8\linewidth]{hist_edad_casos_5anios.png}
+    \caption{Casos ($n = 6\,346\,743$).}
+    \label{fig:hist_edad_casos_1}
+  \end{subfigure}
+
+  \vspace{0.5em}
+
+  \begin{subfigure}{\columnwidth}
+    \centering
+    \includegraphics[width=0.8\linewidth]{hist_edad_muertes_5anios.png}
+    \caption{Muertes por COVID-19 ($n = 143\,123$).}
+    \label{fig:hist_edad_muertes_1}
+  \end{subfigure}
+  \caption{Distribución de la edad, en intervalos de 5 años.}
+  \label{fig:hist_edad_1}
+\end{figure}
+
+
+El primer lote de vacunas llegó a Colombia a mitades de Febrero de 2021~\cite{apc2021vacunas}, y el gobierno desplegó un plan de vacunación en cinco etapas. En la primera etapa se vacunaron trabajadores de salud de primera línea y población de 80 años en adelante~\cite{aliansalud2021etapas}.  Las cinco etapas y sus fechas de inicio se resumen en la \cref{tab:etapas}.
+
+\begin{table*}[!t]
+\centering
+\caption{Etapas del Plan Nacional de Vacunación contra la COVID-19 en Colombia (2021).}
+\label{tab:etapas}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{>{\bfseries}c >{\raggedright\arraybackslash}p{3.6cm} L}
+\toprule
+\rowcolor{verde}
+\encab{Etapa} & \encab{Fecha de inicio} & \encab{Población priorizada} \\
+\midrule
+1 & 17 de febrero de 2021 &
+\lista{
+  \item Trabajadores de la salud y de apoyo de la primera línea.
+  \item Población de 80 años en adelante.
+} \\
+\midrule
+2 & 6 de marzo de 2021 (talento humano) \newline
+    15 de marzo de 2021 (60--79 años) &
+\lista{
+  \item Población de 60 a 79 años.
+  \item Trabajadores de la salud de la segunda y tercera línea.
+} \\
+\midrule
+3 & 21 de mayo de 2021 &
+\lista{
+  \item Población de 16 a 59 años con enfermedades como: hipertensión arterial,
+        diabetes, insuficiencia renal, VIH, cáncer, tuberculosis, EPOC, asma,
+        obesidad; personas en lista de espera de trasplante de órganos vitales
+        o que ya tuvieron un trasplante de órganos vitales.
+  \item Profesores de preescolar, básica primaria, secundaria y media.
+} \\
+\midrule
+4 & 15 de junio de 2021 \todo{el modelo usa el 18 de junio; verificar con la Res.~816 de 2021 y unificar} &
+\lista{
+  \item Cuidadores institucionales.
+  \item Población en riesgo de brotes, como policías y militares.
+} \\
+\midrule
+5 & 14 de julio de 2021~\cite{minsalud2021res1022} &
+\lista{
+  \item Población entre 16 y 59 años que no ha sido vacunada. \todo{verificar el rango de edad con la Res.~1022 de 2021}
+} \\
+\bottomrule
+\end{tabularx}
+
+\vspace{0.5ex}
+{\footnotesize\raggedright Fuente: Ministerio de Salud y Protección Social,
+Resoluciones 303, 327, 652, 816 y 1022 de 2021.\par}
+\end{table*}
+
+El objetivo de este trabajo es analizar la incidencia de la edad sobre la probabilidad de morir de Covid-19, controlando por el sexo, la fecha de notificación, el departamento, la pertenencia étnica y la etapa del plan de vacunación. Para esto, se ajusta un modelo de regresión logística bayesiana sobre un conjunto de datos público sobre casos de Covid-19, se interpretan sus coeficientes y se evalúa su capacidad predictiva en una muestra de prueba. Además, se compara el poder predictivo de todas las combinaciones de estas seis variables para decidir cuáles incluir en el modelo.
+
+% Paragraph 4: Contributions.
+Las contribuciones principales de este trabajo son:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item Ajuste de un modelo de regresión logística bayesiana sobre un dataset de casos de Covid-19 en Colombia.
+  \item Interpretación de los coeficientes del modelo de regresión logística.
+  \item Third contribution.
+\end{itemize}
+
+% Paragraph 5: Outline.
+The rest of the paper is organized as follows.
+\Cref{sec:related} reviews related work,
+\cref{sec:methods} presents our method,
+\cref{sec:results} reports results,
+\cref{sec:discussion} discusses them, and
+\cref{sec:conclusion} concludes.
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Line of work A.}
+Summarize the most relevant prior work in this direction and how yours
+differs. \todo{añadir referencias de trabajos relacionados}
+
+\paragraph{Line of work B.}
+Summarize a second strand of related literature.
+
+% ====================================================================================================================================
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Datos}
+\label{subsec:datos}
+
+Para este trabajo se utilizó la base de datos Casos positivos de COVID-19 en Colombia del portal de datos abiertos del estado colombiano~\cite{ins2024casos}. Tal y como está el dataset en la página, este contiene $6\,390\,971$ registros y $23$ variables. El primer paso en el trabajo fue la limpieza del dataset. Se estandarizaron los nombres de las columnas, se eliminaron datos duplicados. El \cref{app:limpieza} contiene los detalles del proceso de limpieza. En la \cref{tab:variables} están las variables del dataset limpio.
+
+\begin{table}[!t]
+    \centering
+    \caption{Variables del conjunto de datos, tipo y porcentaje de valores faltantes (6\,390\,971 registros).}
+    \label{tab:variables}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}l l r@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Tipo} & \textbf{\% faltantes} \\
+    \midrule
+    \texttt{fecha\_reporte\_web} & Fecha & 0.000 \\
+    \texttt{id\_de\_caso} & Entero & 0.000 \\
+    \texttt{fecha\_de\_notificacion} & Fecha & 0.000 \\
+    \texttt{codigo\_divipola\_departamento} & Entero & 0.000 \\
+    \texttt{nombre\_departamento} & Carácter & 0.000 \\
+    \texttt{codigo\_divipola\_municipio} & Entero & 0.000 \\
+    \texttt{nombre\_municipio} & Carácter & 0.000 \\
+    \texttt{edad} & Entero & 0.000 \\
+    \texttt{unidad\_de\_medida\_de\_edad} & Entero & 0.000 \\
+    \texttt{sexo} & Carácter & 0.000 \\
+    \texttt{tipo\_de\_contagio} & Carácter & 0.000 \\
+    \texttt{ubicacion\_del\_caso} & Carácter & 0.646 \\
+    \texttt{estado} & Carácter & 0.646 \\
+    \texttt{codigo\_iso\_del\_pais} & Entero & 99.942 \\
+    \texttt{nombre\_del\_pais} & Carácter & 99.942 \\
+    \texttt{recuperado} & Carácter & 0.568 \\
+    \texttt{fecha\_de\_inicio\_de\_sintomas} & Fecha & 7.908 \\
+    \texttt{fecha\_de\_muerte} & Fecha & 97.115 \\
+    \texttt{fecha\_de\_diagnostico} & Fecha & 0.043 \\
+    \texttt{fecha\_de\_recuperacion} & Fecha & 2.853 \\
+    \texttt{tipo\_de\_recuperacion} & Carácter & 2.854 \\
+    \texttt{pertenencia\_etnica} & Entero & 0.034 \\
+    \texttt{nombre\_del\_grupo\_etnico} & Carácter & 98.688 \\
+    \texttt{edad\_anios} & Numérico & $<$0.001 \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Variable respuesta y casos incluidos.}
+La variable respuesta es $Y_i = 1$ si el caso tiene \texttt{estado} igual a ``fallecido'' (muerte por Covid-19) y $Y_i = 0$ si el caso se recuperó. Se excluyeron los casos sin desenlace conocido o con un desenlace distinto: $2\,946$ casos activos y $41\,268$ personas que murieron por otra causa ($5\,015$ de ellas después de haberse recuperado). Además, se excluyeron $14$ registros con edad no válida (fuera de 0--110 años) o sin pertenencia étnica. El conjunto final tiene $n = 6\,346\,743$ casos, de los cuales $143\,123$ ($2.25\,\%$) murieron por Covid-19. La variable \texttt{tipo\_de\_recuperacion} no se usó, porque solo se llena cuando la persona se recuperó y por tanto revela el desenlace.
+
+\paragraph{Variables del modelo.}
+La \cref{tab:variables_modelo} resume las variables que entran al modelo y cómo se construyeron a partir del dataset limpio. La etapa de vacunación se asigna según la fecha de notificación del caso: es la etapa del plan que estaba abierta ese día (\cref{tab:etapas}). El dataset no indica si la persona estaba vacunada.
+
+\begin{table}[!t]
+  \centering
+  \caption{Variables del modelo. Las categóricas entran con una variable indicadora por nivel, salvo el de referencia.}
+  \label{tab:variables_modelo}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\columnwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Variable} & \textbf{Origen} & \textbf{Codificación} \\
+    \midrule
+    $Y$ & \texttt{estado} & 1 = fallecido, 0 = recuperado \\
+    Edad & \texttt{edad\_anios} & numérica, en décadas (edad/10) \\
+    Sexo & \texttt{sexo} & 1 = masculino, 0 = femenino \\
+    Fecha & \texttt{fecha\_de\_notificacion} & meses desde el 2-mar-2020 (primera notificación), por semana \\
+    Departamento & \texttt{nombre\_departamento} & 33 niveles; ref.: Bogotá \\
+    Etnia & \texttt{pertenencia\_etnica} & 5 niveles; ref.: otro \\
+    Etapa & \texttt{fecha\_de\_notificacion} & 6 niveles; ref.: pre-vacunación \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Modelo}
+\label{subsec:modelo}
+
+Para cada caso $i = 1, \dots, n$, sea $Y_i = 1$ si el paciente falleció por Covid-19 y $Y_i = 0$ en otro caso. Modelamos $Y_i \mid \pi_i \sim \text{Bern}(\pi_i)$, donde $\pi_i$ es la probabilidad de que el paciente $i$ fallezca. Enlazamos las variables predictoras a la probabilidad $\pi_i$ a través de un modelo de regresión logística~\cite{johnson2022bayesrules}, de tal manera que
+
+\begin{equation}
+  \begin{split}
+  \log\left(\frac{\pi_i}{1 - \pi_i}\right) &= \beta_0 + \beta_1 \frac{\text{edad}_i}{10} + \beta_2\, \text{sexo}_i + \beta_3\, t_i \\
+    &\quad + \gamma_{d(i)} + \delta_{e(i)} + \phi_{s(i)},
+  \end{split}
+  \label{eq:logit}
+\end{equation}
+donde $\text{sexo}_i = 1$ si el caso es de sexo masculino, $t_i$ son los meses transcurridos desde el 2 de marzo de 2020 hasta la notificación del caso, y $d(i)$, $e(i)$ y $s(i)$ son su departamento, su pertenencia étnica y la etapa de vacunación vigente en su fecha de notificación. Los niveles de referencia tienen coeficiente cero: $\gamma_{\text{Bogotá}} = \delta_{\text{otro}} = \phi_{\text{pre-vacunación}} = 0$. Así, el modelo tiene $45$ parámetros: $\beta_0, \dots, \beta_3$, $32$ coeficientes $\gamma$, $4$ coeficientes $\delta$ y $5$ coeficientes $\phi$. Por ejemplo, $e^{\beta_1}$ es el factor por el que se multiplican los odds de morir por cada 10 años adicionales de edad, con las demás variables fijas.
+
+Usamos distribuciones a priori débilmente informativas~\cite{johnson2022bayesrules}. Para el intercepto se especifica el prior sobre la versión centrada, $\beta_{0c}$, que es el log-odds de morir de un caso con los valores promedio de los predictores:
+\[
+  \beta_{0c} \sim N\!\left(\logit(0.025),\ 1^2\right),
+\]
+lo que centra la letalidad a priori en $2.5\,\%$. Para los predictores numéricos,
+\[
+  \beta_j \sim N\!\left(0,\ (2.5/s_j)^2\right), \qquad j = 1, 2, 3,
+\]
+donde $s_j$ es la desviación estándar del predictor $j$ en los datos de entrenamiento, y para los niveles de las variables categóricas,
+\[
+  \gamma_l,\ \delta_l,\ \phi_l \sim N\!\left(0,\ 1.5^2\right).
+\]
+Con desviación estándar $1.5$, el $95\,\%$ del prior permite que una categoría multiplique los odds entre $e^{-3} \approx 0.05$ y $e^{3} \approx 20$ veces respecto a la de referencia: es amplio, pero evita valores extremos en niveles con pocos casos. Con más de cinco millones de casos, la verosimilitud domina al prior en casi todos los parámetros.
+
+\paragraph{Selección de variables.}
+Las variables candidatas a ser predictoras son la edad, el sexo, la fecha de notificación, la pertenencia étnica, el departamento y la etapa de vacunación. Para determinar si todas las variables debían estar en el modelo, se ajustó un modelo de regresión logística bayesiana por cada subconjunto de estas seis variables, lo que da $2^6 = 64$ modelos (incluido el que solo tiene intercepto). Los modelos se compararon con la log densidad predictiva en una misma muestra de prueba de $1\,000\,000$ casos~\cite[cap.~10]{johnson2022bayesrules},
+\[
+  \text{lpd} = \sum_{i \in \text{prueba}} \log p(y_i \mid \text{datos de entrenamiento}),
+\]
+donde un valor más alto indica mejores predicciones. \todo{confirmar el tamaño de la muestra de entrenamiento usada en la selección} Se obtuvo que el mejor modelo era aquel que contenía todas las variables candidatas.
+
+\subsection{Cómputo}
+\label{subsec:computo}
+
+Los casos se dividieron al azar en una muestra de prueba de $1\,000\,000$ casos ($22\,494$ muertes), que no se usó para ajustar el modelo, y una muestra de entrenamiento con los $5\,346\,743$ casos restantes ($120\,629$ muertes). Los casos con la misma combinación de predictores se agruparon: si el grupo $g$ tiene $n_g$ casos y $k_g$ muertes, su contribución a la verosimilitud es $\pi_g^{k_g}(1 - \pi_g)^{n_g - k_g}$, de modo que el posterior es idéntico al de los datos individuales y el cálculo es mucho más rápido.
+
+El posterior se simuló con Monte Carlo Hamiltoniano, usando el muestreador NUTS~\cite{hoffman2014nuts} de Stan~2.40~\cite{carpenter2017stan} a través del paquete \texttt{cmdstanr}~\cite{gabry2024cmdstanr} de R. Se corrieron $4$ cadenas de $1\,000$ iteraciones cada una, de las cuales las primeras $200$ fueron de calentamiento, para un total de $3\,200$ draws del posterior. Las cadenas comenzaron en puntos dispersos alrededor de la moda del posterior, obtenidos de la aproximación de Laplace. La convergencia se verificó con el $\widehat{R}$ normalizado por rangos y el tamaño efectivo de muestra~\cite{vehtari2021rhat}: todos los parámetros tuvieron $\widehat{R} \le 1.005$ y un tamaño efectivo de al menos $2\,114$, y no hubo transiciones divergentes.
+
+\section{Results}
+\label{sec:results}
+
+Los coeficientes del modelo se encuentran en la \cref{tab:coeficientes}.
+
+\begin{table}[!htb]
+\centering
+\caption{Media posterior, intervalo de credibilidad del 95\,\% y razón de
+         odds ($e^{\beta}$) de los coeficientes. Referencias: mujer, Bogotá,
+         etnia ``otro'' y periodo pre-vacunación.}
+\label{tab:coeficientes}
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l l r c l@{}}
+\toprule
+ & \textbf{Variable} & \textbf{Media} & \textbf{IC 95\,\%} & \textbf{$e^{\beta}$ [IC 95\,\%]} \\
+\midrule
+$\beta_0$ & Intercepto & $-8.529$ & $[-8.565,\ -8.492]$ & --- \\
+$\beta_1$ & Edad (por década) & $0.931$ & $[0.927,\ 0.935]$ & 2.54 $[2.53,\ 2.55]$ \\
+$\beta_2$ & Sexo masculino & $0.659$ & $[0.647,\ 0.671]$ & 1.93 $[1.91,\ 1.96]$ \\
+$\beta_3$ & Fecha (por mes) & $-0.098$ & $[-0.100,\ -0.095]$ & 0.91 $[0.90,\ 0.91]$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Pertenencia étnica}} \\
+$\delta_1$ & Negro/afrocolombiano & $0.028$ & $[-0.015,\ 0.071]$ & 1.03 $[0.99,\ 1.07]$ \\
+$\delta_2$ & Indígena & $0.201$ & $[0.149,\ 0.253]$ & 1.22 $[1.16,\ 1.29]$ \\
+$\delta_3$ & Raizal & $-0.450$ & $[-1.315,\ 0.307]$ & 0.64 $[0.27,\ 1.36]$ \\
+$\delta_4$ & Rom & $0.666$ & $[-0.349,\ 1.522]$ & 1.95 $[0.71,\ 4.58]$ \\
+\midrule
+\multicolumn{5}{@{}l}{\textit{Etapa de vacunación}} \\
+$\phi_1$ & Etapa 1 & $0.337$ & $[0.280,\ 0.393]$ & 1.40 $[1.32,\ 1.48]$ \\
+$\phi_2$ & Etapa 2 & $0.789$ & $[0.765,\ 0.812]$ & 2.20 $[2.15,\ 2.25]$ \\
+$\phi_3$ & Etapa 3 & $0.847$ & $[0.816,\ 0.877]$ & 2.33 $[2.26,\ 2.40]$ \\
+$\phi_4$ & Etapa 4 & $0.745$ & $[0.712,\ 0.778]$ & 2.11 $[2.04,\ 2.18]$ \\
+$\phi_5$ & Etapa 5 & $0.432$ & $[0.388,\ 0.477]$ & 1.54 $[1.47,\ 1.61]$ \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.5ex}
+{\footnotesize\raggedright Los 32 coeficientes de departamento
+($\gamma$) están en la \cref{tab:departamentos}.\par}
+\end{table}
+
+Para evaluar al modelo, usamos una cota de referencia de $\theta^{*} = 0.05$. La razón es que queremos reducir la cantidad de falsos negativos i.e clasificar incorrectamente personas que en realidad murieron.
+
+
+La matriz de confusión del modelo en el conjunto de test y de entrenamiento están en la \cref{fig:mc_prueba} y la \cref{fig:mc_entrenamiento} respectivamente. Con la cota de $\theta^* = 0.05$ se obtuvieron las siguientes tasas de falsos positivos y falsos negativos: en la muestra de prueba, $9.6\,\%$ de falsos positivos y $30.2\,\%$ de falsos negativos (sensibilidad de $69.8\,\%$ y especificidad de $90.4\,\%$); en la de entrenamiento, $9.6\,\%$ y $30.4\,\%$.
+
+La tasa de clasificación correcta es $90.0\,\%$ en la muestra de prueba y $89.9\,\%$ en la de entrenamiento.
+
+\begin{figure}[!htb]
+  \centering
+  \begin{subfigure}{\columnwidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{matriz_confusion_prueba.png}
+    \caption{Prueba ($n = 1\,000\,000$).}
+    \label{fig:mc_prueba}
+  \end{subfigure}
+
+  \vspace{0.5em}
+
+  \begin{subfigure}{\columnwidth}
+    \centering
+    \includegraphics[width=0.85\linewidth]{matriz_confusion_entrenamiento.png}
+    \caption{Entrenamiento ($n = 5\,346\,743$).}
+    \label{fig:mc_entrenamiento}
+  \end{subfigure}
+  \caption{Matrices de confusión con la cota $\theta^{*} = 0.05$. Los
+           porcentajes son respecto al total de cada fila (lo observado).}
+  \label{fig:matrices_confusion}
+\end{figure}
+
+En la \cref{fig:curva_roc} se tiene la curva ROC del modelo, junto con el $AUC$.
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\columnwidth]{curva_roc.png}
+  \caption{Curva ROC del modelo en la muestra de prueba. AUC $= 0.903$
+           (IC 95\,\% del posterior: $0.9028$--$0.9029$). La curva de
+           entrenamiento (AUC $= 0.902$) coincide con la de prueba. Se marcan
+           las cotas $0.5$, $0.05$ y la de Youden ($0.023$).}
+  \label{fig:curva_roc}
+\end{figure}
+
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+Como el AUC se ubica en el intervalo posterior (0.9028, 0.9029) al 95\%, tenemos que la probabilidad de que un fallecido elegido al azar reciba una probabilidad estimada mayor que la de un sobreviviente elegido al azar es aproximadamente del $90\%$, lo cual es evidencia de que el modelo está bien ajustado.
+
+Con las demás variables fijas, cada año adicional de edad multiplica los odds de morir por COVID-19 por $e^{\beta_1/10} = 1.098$ (IC $95\,\%$: $1.097$--$1.098$), lo que equivale a un aumento del 9.8 \% en los odds. Por cada década, el factor es $e^{\beta_1} = 2.54$ (IC $95\,\%$: $2.53$--$2.55$).
+
+
+
+Interpret the results. How do they answer the question posed in the
+introduction? Compare with prior work.
+
+\paragraph{Limitations.}
+State the limitations of the approach honestly.
+
+\paragraph{Future work.}
+Mention open questions and natural next steps.
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Summarize the problem, the approach, and the main findings in one or
+two short paragraphs. Do not introduce new material here.
+
+% =====================================================================
+\section*{Acknowledgments}
+Thank colleagues, reviewers, and funding agencies (grant numbers).
+
+% =====================================================================
+\bibliographystyle{plain}   % alternatives: abbrv, alpha, unsrt, ieeetr
+\bibliography{references_IA}
+
+% =====================================================================
+\appendix
+
+\section{Limpieza de los datos}
+\label{app:limpieza}
+\todo{describir el proceso de limpieza (estandarización de nombres, duplicados, edades, etnia).}
+
+\section{Supplementary Results}
+\label{app:supp}
+
+\begin{table}[!htb]
+\centering
+\caption{Coeficientes de departamento ($\gamma$); referencia: Bogotá.}
+\label{tab:departamentos}
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}l r c l@{}}
+\toprule
+\textbf{Departamento} & \textbf{Media} & \textbf{IC 95\,\%} & \textbf{$e^{\gamma}$ [IC 95\,\%]} \\
+\midrule
+Antioquia & $0.153$ & $[0.132,\ 0.175]$ & 1.17 $[1.14,\ 1.19]$ \\
+Valle & $0.371$ & $[0.348,\ 0.394]$ & 1.45 $[1.42,\ 1.48]$ \\
+Atlántico & $0.148$ & $[0.122,\ 0.174]$ & 1.16 $[1.13,\ 1.19]$ \\
+Cundinamarca & $0.361$ & $[0.333,\ 0.390]$ & 1.44 $[1.40,\ 1.48]$ \\
+Santander & $0.438$ & $[0.410,\ 0.466]$ & 1.55 $[1.51,\ 1.59]$ \\
+Bolívar & $-0.144$ & $[-0.187,\ -0.101]$ & 0.87 $[0.83,\ 0.90]$ \\
+Boyacá & $0.233$ & $[0.189,\ 0.276]$ & 1.26 $[1.21,\ 1.32]$ \\
+Tolima & $0.461$ & $[0.420,\ 0.500]$ & 1.59 $[1.52,\ 1.65]$ \\
+Norte de Santander & $0.984$ & $[0.947,\ 1.019]$ & 2.68 $[2.58,\ 2.77]$ \\
+Córdoba & $0.331$ & $[0.290,\ 0.371]$ & 1.39 $[1.34,\ 1.45]$ \\
+Caldas & $-0.031$ & $[-0.078,\ 0.015]$ & 0.97 $[0.92,\ 1.02]$ \\
+Magdalena & $0.487$ & $[0.446,\ 0.529]$ & 1.63 $[1.56,\ 1.70]$ \\
+Risaralda & $0.169$ & $[0.121,\ 0.216]$ & 1.18 $[1.13,\ 1.24]$ \\
+Cesar & $0.345$ & $[0.300,\ 0.391]$ & 1.41 $[1.35,\ 1.48]$ \\
+Nariño & $0.513$ & $[0.471,\ 0.556]$ & 1.67 $[1.60,\ 1.74]$ \\
+Meta & $0.464$ & $[0.417,\ 0.510]$ & 1.59 $[1.52,\ 1.67]$ \\
+Huila & $0.662$ & $[0.621,\ 0.704]$ & 1.94 $[1.86,\ 2.02]$ \\
+Cauca & $0.245$ & $[0.188,\ 0.301]$ & 1.28 $[1.21,\ 1.35]$ \\
+Quindío & $0.259$ & $[0.205,\ 0.312]$ & 1.29 $[1.23,\ 1.37]$ \\
+Sucre & $0.020$ & $[-0.039,\ 0.078]$ & 1.02 $[0.96,\ 1.08]$ \\
+La Guajira & $0.453$ & $[0.391,\ 0.512]$ & 1.57 $[1.48,\ 1.67]$ \\
+Casanare & $0.702$ & $[0.632,\ 0.772]$ & 2.02 $[1.88,\ 2.16]$ \\
+Caquetá & $0.773$ & $[0.696,\ 0.850]$ & 2.17 $[2.01,\ 2.34]$ \\
+Putumayo & $0.832$ & $[0.742,\ 0.923]$ & 2.30 $[2.10,\ 2.52]$ \\
+Chocó & $0.171$ & $[0.047,\ 0.285]$ & 1.19 $[1.05,\ 1.33]$ \\
+Arauca & $0.814$ & $[0.708,\ 0.920]$ & 2.26 $[2.03,\ 2.51]$ \\
+San Andrés & $-0.094$ & $[-0.290,\ 0.087]$ & 0.91 $[0.75,\ 1.09]$ \\
+Amazonas & $0.586$ & $[0.442,\ 0.729]$ & 1.80 $[1.56,\ 2.07]$ \\
+Guaviare & $0.152$ & $[-0.078,\ 0.375]$ & 1.16 $[0.93,\ 1.46]$ \\
+Vichada & $0.417$ & $[0.114,\ 0.694]$ & 1.52 $[1.12,\ 2.00]$ \\
+Guainía & $0.168$ & $[-0.187,\ 0.504]$ & 1.18 $[0.83,\ 1.65]$ \\
+Vaupés & $-0.498$ & $[-0.985,\ -0.057]$ & 0.61 $[0.37,\ 0.94]$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\end{document}

@@ -269,5 +269,26 @@ for (j in seq_along(INCREMENTOS)) {
 }
 mtext("Distribución posterior de la razón de odds de morir por incremento de edad", outer = TRUE, line = 0.5,
       cex = 1.3, font = 2)
+# Página 7: solo la razón de odds con 10 años más, en grande
+j10 <- match(10, INCREMENTOS)
+if (!is.na(j10)) {
+  par(mfrow = c(1, 1), mar = c(5.5, 5.5, 6, 2), oma = c(0, 0, 0, 0), las = 1)
+  or <- exp(b1)
+  h <- hist(or, breaks = 40, plot = FALSE)
+  d10 <- density(or, adjust = 1.2)
+  plot(h, freq = FALSE, col = adjustcolor(cols_D[j10], 0.35), border = "white", ylim = c(0, max(h$density, d10$y) * 1.08),
+       main = "", xlab = expression("Razón de odds  " * e^{b[1]}), ylab = "Densidad posterior", cex.lab = 1.3, cex.axis = 1.1)
+  lines(d10, col = cols_D[j10], lwd = 2.5)
+  abline(v = odds_res[j10, c("OR.media", "OR.inf", "OR.sup")], lty = c(1, 2, 2), lwd = c(2.5, 1.8, 1.8))
+  title("Razón de odds de morir por COVID-19 con 10 años más de edad", line = 3.6, cex.main = 1.5)
+  mtext(sprintf("Media del posterior %s; intervalo de credibilidad del %g %%: [%s, %s]",
+                f3(odds_res[j10, "OR.media"], 4), 100 * NIVEL_IC, f3(odds_res[j10, "OR.inf"], 4),
+                f3(odds_res[j10, "OR.sup"], 4)), side = 3, line = 1.9, cex = 1.1)
+  mtext(sprintf("Con lo demás igual, 10 años más multiplican los odds de morir por %s (+%s %%)",
+                f3(odds_res[j10, "OR.media"], 2), f3(odds_res[j10, "pct.media"], 1)),
+        side = 3, line = 0.6, cex = 1, col = "grey30")
+  legend("topleft", bg = "white", lty = c(1, 2), lwd = c(2.5, 1.8), cex = 1.05,
+         legend = c("media del posterior", sprintf("IC %g %%", 100 * NIVEL_IC)))
+}
 dev.off()
 message("PDF guardado en ", REPORTE_PDF)

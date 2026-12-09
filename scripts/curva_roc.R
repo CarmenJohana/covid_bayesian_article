@@ -15,7 +15,8 @@
 #   (n = casos, k = muertes) y la curva se calcula con conteos ponderados: el resultado es el mismo
 #   que caso por caso.
 #
-# Salida: salida/curva_roc.pdf, salida/matrices_confusion.pdf y ../figures/curva_roc.png (una columna del artículo)
+# Salida: salida/curva_roc.pdf, salida/matrices_confusion.pdf, ../figures/curva_roc.png y
+#         ../figures/matriz_confusion_{prueba,entrenamiento}.png (una columna del artículo)
 # =============================================================================
 
 # ---- 0. Configuración --------------------------------------------------------
@@ -53,6 +54,8 @@ FUENTE        <- "Latin Modern Roman"   # serif de LaTeX; "serif" si no está in
 # Figura para un artículo a doble columna: con \includegraphics[width=\columnwidth]{curva_roc.png}
 # el texto queda a PUNTOS_PNG pt reales, como los histogramas de edad.
 ROC_PNG       <- "../figures/curva_roc.png"
+CORTE_PNG     <- 0.05      # corte de las matrices de confusión PNG del artículo (theta*)
+MC_PNG        <- "../figures/matriz_confusion_%s.png"   # %s = prueba / entrenamiento
 ANCHO_PNG     <- 3.5       # pulgadas
 ALTO_PNG      <- 3.2       # pulgadas (casi cuadrada: los dos ejes van de 0 a 1)
 DPI_PNG       <- 300
@@ -167,7 +170,8 @@ p_test   <- pi_media(test)
 roc_test <- roc(p_test, test$k, test$n)
 if (!is.null(train)) {
   message("Probabilidades del entrenamiento ...")
-  roc_train <- roc(pi_media(train), train$k, train$n)
+  p_train   <- pi_media(train)
+  roc_train <- roc(p_train, train$k, train$n)
 }
 
 message("AUC con cada uno de ", nrow(B_auc), " draws ...")
@@ -398,3 +402,39 @@ text(0.06, 0.08, paste0("Puntaje: media del posterior de π. Muertes en la prueb
      adj = c(0, 0.5), cex = 0.95, col = "grey30")
 dev.off()
 message("PDF guardado en ", MATRICES_PDF)
+
+# ---- 6. Matrices de confusión PNG para el artículo (corte CORTE_PNG) ---------
+matriz_png <- function(gr, prob, archivo) {
+  uno <- prob >= CORTE_PNG
+  viv <- as.numeric(gr$n - gr$k); mue <- as.numeric(gr$k)
+  v <- c(VP = sum(mue[uno]), FN = sum(mue[!uno]), FP = sum(viv[uno]), VN = sum(viv[!uno]))
+  fila <- c(v[["VP"]] + v[["FN"]], v[["VP"]] + v[["FN"]], v[["FP"]] + v[["VN"]], v[["FP"]] + v[["VN"]])
+  png(archivo, width = ANCHO_PNG, height = 2.6, units = "in", res = DPI_PNG, pointsize = PUNTOS_PNG,
+      type = "cairo", family = fuente)
+  par(mar = c(0, 0, 0, 0)); plot.new(); plot.window(c(0, 1), c(0, 1))
+  x0 <- 0.25; x1 <- 0.98; y0 <- 0.03; y1 <- 0.80; xm <- (x0 + x1) / 2; ym <- (y0 + y1) / 2
+  celdas <- list(c(x0, xm, ym, y1), c(xm, x1, ym, y1), c(x0, xm, y0, ym), c(xm, x1, y0, ym))
+  correcta <- c(TRUE, FALSE, FALSE, TRUE)
+  for (i in 1:4) {
+    cc <- celdas[[i]]; frac <- v[i] / fila[i]
+    base <- if (correcta[i]) c(44, 160, 44) else c(214, 39, 40)
+    rect(cc[1], cc[3], cc[2], cc[4], border = "white", lwd = 3,
+         col = rgb(base[1], base[2], base[3], alpha = 40 + 160 * frac, maxColorValue = 255))
+    xc <- (cc[1] + cc[2]) / 2; yc <- (cc[3] + cc[4]) / 2
+    text(xc, yc + 0.11, names(v)[i], font = 3, cex = 0.8, col = "grey25")
+    text(xc, yc, formatC(v[i], big.mark = " ", format = "d"), font = 2, cex = 1.15)
+    text(xc, yc - 0.11, sprintf("%.1f %%", 100 * frac), cex = 0.85)
+  }
+  text(c((x0 + xm) / 2, (xm + x1) / 2), y1 + 0.05, c("Murió", "No murió"), font = 2)
+  text(xm, y1 + 0.14, "Predicho", col = "grey30")
+  text(x0 - 0.02, c((ym + y1) / 2, (y0 + ym) / 2), c("Murió", "No murió"), adj = 1, font = 2)
+  text(0.035, ym, "Observado", srt = 90, col = "grey30")
+  dev.off()
+  v
+}
+mc_png <- list(prueba = matriz_png(test, p_test, sprintf(MC_PNG, "prueba")))
+if (!is.null(train)) mc_png$entrenamiento <- matriz_png(train, p_train, sprintf(MC_PNG, "entrenamiento"))
+for (nm in names(mc_png)) { v <- mc_png[[nm]]
+  cat(sprintf("\n%s (corte %g): VP %s FN %s FP %s VN %s | sens %.4f esp %.4f FNR %.4f FPR %.4f exactitud %.4f\n", nm, CORTE_PNG,
+      v[["VP"]], v[["FN"]], v[["FP"]], v[["VN"]], v[["VP"]] / (v[["VP"]] + v[["FN"]]), v[["VN"]] / (v[["VN"]] + v[["FP"]]),
+      v[["FN"]] / (v[["VP"]] + v[["FN"]]), v[["FP"]] / (v[["VN"]] + v[["FP"]]), (v[["VP"]] + v[["VN"]]) / sum(v))) }
